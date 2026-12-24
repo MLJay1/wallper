@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wallper</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --surface-subtle: #f0f2f5;
+    --border: rgba(15, 23, 42, 0.09);
+    --text: #111827;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: rgba(37, 99, 235, 0.11);
+    --danger: #dc2626;
+    --success: #16a34a;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161a;
+      --surface: #1d2026;
+      --surface-subtle: #262a32;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --accent-soft: rgba(59, 130, 246, 0.18);
+      --danger: #f87171;
+      --success: #4ade80;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--bg);
+    line-height: 1.45;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 14px 16px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Preview Card */
+  .preview-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .preview-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .preview-stage img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: opacity 0.25s ease;
+  }
+  .preview-empty {
+    color: rgba(255,255,255,0.65);
+    font-size: 12.5px;
+    text-align: center;
+    padding: 16px;
+  }
+  .preview-tabs {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: none;
+    gap: 4px;
+    background: rgba(15, 23, 42, 0.62);
+    backdrop-filter: blur(8px);
+    padding: 3px;
+    border-radius: 999px;
+  }
+  .preview-tabs.visible { display: flex; }
+  .preview-tab {
+    border: none;
+    background: transparent;
+    color: rgba(255,255,255,0.78);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .preview-tab.active {
+    background: rgba(255,255,255,0.22);
+    color: #fff;
+  }
+  .preview-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(8px);
+    color: #f8fafc;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .preview-overlay {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 24px 12px 10px;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.72));
+    color: #fff;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .credit {
+    min-width: 0;
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.9);
+  }
+  .credit a {
+    color: #fff;
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .credit a:hover { text-decoration: underline; }
+  .credit-sub {
+    font-size: 10.5px;
+    color: rgba(255, 255, 255, 0.72);
+    text-transform: capitalize;
+  }
+  .action-bar {
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px;
+    align-items: center;
+  }
+
+  /* Buttons */
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 7px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+  }
+  .btn:hover:not(:disabled) { background: var(--border); }
+  .btn:disabled { opacity: 0.55; cursor: default; }
+  .btn-primary {
+    background: var(--accent);
+    border-color: transparent;
+    color: #fff;
+    flex: 1;
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-danger { color: var(--danger); }
+
+  /* Cards & Sections */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px 14px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .section-title {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  /* Rows & Controls */
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .row-col {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .label { font-size: 13px; font-weight: 500; }
+  .hint { font-size: 11.5px; color: var(--muted); }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 1px 0;
+  }
+
+  /* Toggle Switch */
+  .switch {
+    position: relative;
+    width: 38px;
+    height: 21px;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute;
+    inset: 0;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.18s, border-color 0.18s;
+  }
+  .slider::before {
+    content: "";
+    position: absolute;
+    width: 15px;
+    height: 15px;
+    left: 2px;
+    top: 2px;
+    background: var(--muted);
+    border-radius: 50%;
+    transition: transform 0.18s, background 0.18s;
+  }
+  .switch input:checked + .slider {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .switch input:checked + .slider::before {
+    transform: translateX(17px);
+    background: #fff;
+  }
+
+  /* Chips */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .chip:hover { border-color: var(--accent); }
+  .chip.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 500;
+  }
+  .chip .remove-x {
+    font-size: 13px;
+    line-height: 1;
+    opacity: 0.7;
+  }
+
+  /* Segmented Control */
+  .segmented {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--surface-subtle);
+    padding: 3px;
+    border-radius: var(--radius-sm);
+    gap: 3px;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 4px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .seg-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  }
+
+  /* Inputs */
+  input[type="text"], input[type="password"], input[type="number"], input[type="time"], select {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12.5px;
+    padding: 6px 9px;
+    border-radius: var(--radius-sm);
+    outline: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  input[type="number"] { width: 72px; text-align: center; }
+
+  .input-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .input-row input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    user-select: text;
+  }
+
+  .nested {
+    padding-left: 10px;
+    border-left: 2px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .hidden { display: none !important; }
+
+  /* Advanced collapsible */
+  details summary {
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  details summary::-webkit-details-marker { display: none; }
+  details[open] summary { margin-bottom: 10px; }
+
+  .error-banner {
+    background: rgba(220, 38, 38, 0.12);
+    border: 1px solid rgba(220, 38, 38, 0.3);
+    color: var(--danger);
+    font-size: 12px;
+    padding: 8px 11px;
+    border-radius: var(--radius-sm);
+  }
+
+  .notice-banner {
+    background: rgba(217, 119, 6, 0.11);
+    border: 1px solid rgba(217, 119, 6, 0.28);
+    color: var(--text);
+    font-size: 11.5px;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    line-height: 1.4;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    font-size: 10.5px;
+    font-weight: 500;
+    padding: 1px 7px;
+    border-radius: 999px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .pill-ok {
+    background: rgba(22, 163, 74, 0.13);
+    color: var(--success);
+  }
+  .pill-warn {
+    background: rgba(217, 119, 6, 0.14);
+    color: #d97706;
+  }
+  @media (prefers-color-scheme: dark) {
+    .pill-warn { color: #fbbf24; }
+  }
+  .pill-muted {
+    background: var(--surface-subtle);
+    color: var(--muted);
+  }
+
+  .source-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .link-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-family: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+    padding: 0;
+    text-decoration: none;
+  }
+  .link-btn:hover { text-decoration: underline; }
+
+  .toast {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: rgba(15, 23, 42, 0.9);
+    color: #fff;
+    font-size: 12px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .spinner {
+    width: 13px;
+    height: 13px;
+    border: 2px solid rgba(255,255,255,0.35);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="errorBanner" class="error-banner hidden"></div>
+
+  <!-- Preview Card -->
+  <div class="preview-card">
+    <div class="preview-stage">
+      <img id="previewImg" class="hidden" alt="Current wallpaper" />
+      <div id="previewEmpty" class="preview-empty">No wallpaper fetched yet — click <strong>Next Wallpaper</strong> below.</div>
+      <div id="previewTabs" class="preview-tabs">
+        <button class="preview-tab active" data-view="desktop">Desktop</button>
+        <button class="preview-tab" data-view="lockscreen">Lock Screen</button>
+      </div>
+      <div id="statusBadge" class="preview-badge">Idle</div>
+      <div id="previewOverlay" class="preview-overlay hidden">
+        <div class="credit">
+          <a id="creditLink" href="#"></a>
+          <div id="creditSub" class="credit-sub"></div>
+        </div>
+        <div id="savedPill" class="hint" style="color:#86efac; font-weight:600;"></div>
+      </div>
+    </div>
+    <div class="action-bar">
+      <button id="nextBtn" class="btn btn-primary">Next Wallpaper</button>
+      <button id="saveNowBtn" class="btn" title="Save active wallpaper to your folder">Save</button>
+      <button id="pauseBtn" class="btn">Pause</button>
+    </div>
+  </div>
+
+  <!-- Categories -->
+  <div class="card">
+    <div class="row">
+      <span class="section-title">Categories &amp; Tags</span>
+      <span class="hint">Picks randomly from selected</span>
+    </div>
+    <div id="categoryNotice" class="notice-banner hidden"></div>
+    <div id="categoryChips" class="chips"></div>
+    <div class="input-row">
+      <input id="customTagInput" type="text" placeholder="Add custom keyword (e.g. mountains, neon)..." />
+      <button id="addTagBtn" class="btn btn-sm">Add</button>
+    </div>
+  </div>
+
+  <!-- Schedule -->
+  <div class="card">
+    <span class="section-title">Schedule</span>
+    <div class="segmented" id="scheduleModeGroup">
+      <button class="seg-btn" data-mode="every_minutes">Minutes</button>
+      <button class="seg-btn" data-mode="every_hours">Hours</button>
+      <button class="seg-btn" data-mode="daily_at">Daily</button>
+      <button class="seg-btn" data-mode="manual">Manual</button>
+    </div>
+
+    <div id="schedMinutesRow" class="row hidden">
+      <span class="label">Change every</span>
+      <div class="input-row">
+        <input id="schedMinutes" type="number" min="1" max="1440" />
+        <span class="hint">minutes</span>
+      </div>
+    </div>
+
+    <div id="schedHoursRow" class="row hidden">
+      <span class="label">Change every</span>
+      <div class="input-row">
+        <input id="schedHours" type="number" min="1" max="168" />
+        <span class="hint">hours</span>
+      </div>
+    </div>
+
+    <div id="schedDailyRow" class="row hidden">
+      <div class="row-col">
+        <span class="label">Every day at</span>
+        <span class="hint">Catches up automatically if PC was asleep</span>
+      </div>
+      <input id="schedDailyTime" type="time" value="08:00" />
+    </div>
+
+    <div class="divider"></div>
+    <div class="row">
+      <span class="label">Change on Windows startup</span>
+      <label class="switch">
+        <input id="changeOnStartup" type="checkbox" />
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Display -->
+  <div class="card">
+    <span class="section-title">Display</span>
+    <div class="row">
+      <span class="label">Apply wallpaper to</span>
+      <select id="targetMode">
+        <option value="same_for_both">Desktop &amp; Lock Screen (Same)</option>
+        <option value="independent">Desktop &amp; Lock Screen (Independent)</option>
+        <option value="desktop_only">Desktop Only</option>
+        <option value="lock_screen_only">Lock Screen Only</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Sources -->
+  <div class="card">
+    <div class="row">
+      <span class="section-title">Sources</span>
+      <span class="hint">Picks randomly from enabled</span>
+    </div>
+    <div id="sourcesList" style="display:flex; flex-direction:column; gap:11px;"></div>
+  </div>
+
+  <!-- Auto-Save Wallpapers -->
+  <div class="card">
+    <span class="section-title">Save Wallpapers</span>
+    <div class="row">
+      <div class="row-col">
+        <span class="label">Auto-save displayed wallpapers</span>
+        <span class="hint">Keep copies of displayed images in a folder</span>
+      </div>
+      <label class="switch">
+        <input id="autoSaveEnabled" type="checkbox" />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="input-row">
+      <input id="saveFolder" type="text" placeholder="Save folder path" />
+      <button id="browseFolderBtn" class="btn btn-sm">Browse…</button>
+      <button id="openFolderBtn" class="btn btn-sm">Open</button>
+    </div>
+
+    <div id="autoSaveOptions" class="nested hidden">
+      <div class="row">
+        <div class="row-col">
+          <span class="label">Only save after staying active</span>
+          <span class="hint">Avoid saving wallpapers you skip quickly</span>
+        </div>
+        <label class="switch">
+          <input id="minDurationEnabled" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div id="minDurationRow" class="row">
+        <span class="label">Minimum active time</span>
+        <div class="input-row">
+          <input id="minDurationMinutes" type="number" min="1" max="1440" />
+          <span class="hint">minutes</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="row">
+      <div class="row-col">
+        <span class="label">Auto-delete oldest saved wallpapers</span>
+        <span class="hint">Prevent the save folder from growing unbounded (never deletes from your Local Folder source)</span>
+      </div>
+      <label class="switch">
+        <input id="autoDeleteEnabled" type="checkbox" />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div id="autoDeleteOptions" class="nested hidden">
+      <div id="overlapWarning" class="notice-banner hidden">
+        Auto-delete is paused because your Save Folder overlaps your Local Folder source — local images are never deleted.
+      </div>
+      <div class="row">
+        <div class="row-col">
+          <span class="label">Delete after age</span>
+          <span class="hint">Remove saved images older than this many days</span>
+        </div>
+        <label class="switch">
+          <input id="autoDeleteAfterDaysEnabled" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div id="autoDeleteDaysRow" class="row">
+        <span class="label">Keep saved images for</span>
+        <div class="input-row">
+          <input id="autoDeleteAfterDays" type="number" min="1" max="3650" />
+          <span class="hint">days</span>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="row-col">
+          <span class="label">Keep at most</span>
+          <span class="hint">Always delete oldest saved files above this count</span>
+        </div>
+        <label class="switch">
+          <input id="autoDeleteMaxFilesEnabled" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div id="autoDeleteMaxFilesRow" class="row">
+        <span class="label">Maximum saved files</span>
+        <div class="input-row">
+          <input id="autoDeleteMaxFiles" type="number" min="1" max="10000" />
+          <span class="hint">images</span>
+        </div>
+      </div>
+
+      <div id="prunePreviewNote" class="hint"></div>
+    </div>
+
+    <div id="cooldownNotice" class="notice-banner hidden"></div>
+
+    <div id="retentionActions" class="row hidden" style="padding-top:2px;">
+      <span class="hint">Unsaved cleanup changes</span>
+      <div class="input-row">
+        <button id="resetRetentionBtn" type="button" class="btn btn-sm">Cancel</button>
+        <button id="applyRetentionBtn" type="button" class="btn btn-sm btn-primary" style="flex:0 0 auto;">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- System -->
+  <div class="card">
+    <span class="section-title">System</span>
+    <div class="row">
+      <span class="label">Launch on startup</span>
+      <label class="switch">
+        <input id="launchOnStartup" type="checkbox" />
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="row">
+      <div class="row-col">
+        <span class="label">Show tray icon</span>
+        <span id="trayHint" class="hint">Keep a quiet icon in the system tray</span>
+      </div>
+      <label class="switch">
+        <input id="showTrayIcon" type="checkbox" />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="divider"></div>
+    <div class="row">
+      <span class="hint">Stops background rotation completely</span>
+      <button id="quitBtn" class="btn btn-sm btn-danger">Quit Wallper</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+let catalog = [];
+let sourcesCatalog = [];
+let snapshot = null;
+let previewView = "desktop";
+let saveTimer = null;
+let retentionDraft = null;
+let retentionDirty = false;
+let prunePreviewTimer = null;
+let lastPrunePreview = null;
+
+const $ = (id) => document.getElementById(id);
+
+function showToast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function fmtDuration(secs) {
+  if (secs == null) return null;
+  if (secs < 60) return `${secs}s`;
+  const m = Math.round(secs / 60);
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  const remM = m % 60;
+  return remM > 0 ? `${h}h ${remM}m` : `${h}h`;
+}
+
+async function api(path, body) {
+  const opts = body !== undefined
+    ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+    : { method: "GET" };
+  const res = await fetch(path, opts);
+  return await res.json();
+}
+
+async function loadSnapshot() {
+  try {
+    const data = await api("/api/snapshot");
+    if (data.status === "ok" && data.snapshot) {
+      if (data.categories_catalog) catalog = data.categories_catalog;
+      if (data.sources_catalog) sourcesCatalog = data.sources_catalog;
+      snapshot = data.snapshot;
+      if (!retentionDirty) {
+        syncRetentionDraftFromSnapshot();
+      }
+      render();
+      refreshPrunePreview();
+    } else {
+      showError(data.message || "Could not connect to Wallper daemon");
+    }
+  } catch (e) {
+    showError("Wallper background service is unavailable.");
+  }
+}
+
+function showError(msg) {
+  const b = $("errorBanner");
+  if (msg) {
+    b.textContent = msg;
+    b.classList.remove("hidden");
+  } else {
+    b.classList.add("hidden");
+  }
+}
+
+function render() {
+  if (!snapshot) return;
+  const { config: cfg, state, next_change_in_secs, next_autosave_in_secs } = snapshot;
+
+  showError(state.last_error);
+
+  // Preview tabs
+  const independent = cfg.target === "independent";
+  $("previewTabs").classList.toggle("visible", independent);
+  if (!independent) {
+    previewView = cfg.target === "lock_screen_only" ? "lockscreen" : "desktop";
+  }
+  document.querySelectorAll(".preview-tab").forEach((b) => {
+    b.classList.toggle("active", b.dataset.view === previewView);
+  });
+
+  const rec = previewView === "lockscreen" ? state.current_lockscreen : state.current_desktop;
+  const img = $("previewImg");
+  if (rec && rec.local_path) {
+    const url = `/api/preview/${previewView}?t=${encodeURIComponent(rec.displayed_at || Date.now())}`;
+    if (img.dataset.src !== url) {
+      img.dataset.src = url;
+      img.src = url;
+    }
+    img.classList.remove("hidden");
+    $("previewEmpty").classList.add("hidden");
+    $("previewOverlay").classList.remove("hidden");
+    $("creditLink").textContent = rec.author || rec.provider;
+    $("creditLink").dataset.url = rec.source_url || "";
+    $("creditSub").textContent = `${rec.provider} · ${rec.category.replace(/-/g, " ")}`;
+
+    if (rec.saved_path) {
+      $("savedPill").textContent = "Saved ✓";
+    } else if (cfg.save.auto_save_enabled && next_autosave_in_secs != null) {
+      $("savedPill").textContent = `Auto-saves in ${fmtDuration(next_autosave_in_secs)}`;
+    } else {
+      $("savedPill").textContent = "";
+    }
+  } else {
+    img.classList.add("hidden");
+    $("previewEmpty").classList.remove("hidden");
+    $("previewOverlay").classList.add("hidden");
+  }
+
+  // Status badge
+  if (state.is_rotating) {
+    $("statusBadge").textContent = "Fetching…";
+  } else if (cfg.behavior.paused) {
+    $("statusBadge").textContent = "Paused";
+  } else if (next_change_in_secs != null) {
+    $("statusBadge").textContent = `Next in ${fmtDuration(next_change_in_secs)}`;
+  } else {
+    $("statusBadge").textContent = "Manual";
+  }
+
+  // Action buttons
+  $("pauseBtn").textContent = cfg.behavior.paused ? "Resume" : "Pause";
+  $("saveNowBtn").disabled = !(state.current_desktop || state.current_lockscreen);
+
+  // Categories chips
+  const chipsEl = $("categoryChips");
+  chipsEl.innerHTML = "";
+  for (const item of catalog) {
+    const active = cfg.sources.categories.includes(item.slug);
+    const btn = document.createElement("button");
+    btn.className = "chip" + (active ? " active" : "");
+    btn.textContent = item.label;
+    btn.onclick = () => toggleCategory(item.slug);
+    chipsEl.appendChild(btn);
+  }
+  for (const tag of cfg.sources.custom_tags) {
+    const btn = document.createElement("button");
+    btn.className = "chip active";
+    btn.innerHTML = `${escapeHtml(tag)} <span class="remove-x">×</span>`;
+    btn.onclick = () => removeCustomTag(tag);
+    chipsEl.appendChild(btn);
+  }
+
+  // Schedule
+  document.querySelectorAll("#scheduleModeGroup .seg-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.mode === cfg.schedule.mode);
+  });
+  $("schedMinutesRow").classList.toggle("hidden", cfg.schedule.mode !== "every_minutes");
+  $("schedHoursRow").classList.toggle("hidden", cfg.schedule.mode !== "every_hours");
+  $("schedDailyRow").classList.toggle("hidden", cfg.schedule.mode !== "daily_at");
+  if (document.activeElement !== $("schedMinutes")) $("schedMinutes").value = cfg.schedule.minutes;
+  if (document.activeElement !== $("schedHours")) $("schedHours").value = cfg.schedule.hours;
+  const hh = String(cfg.schedule.daily_hour).padStart(2, "0");
+  const mm = String(cfg.schedule.daily_minute).padStart(2, "0");
+  if (document.activeElement !== $("schedDailyTime")) $("schedDailyTime").value = `${hh}:${mm}`;
+  $("changeOnStartup").checked = cfg.schedule.change_on_startup;
+
+  // Target & Sources
+  $("targetMode").value = cfg.target;
+  renderSources(cfg);
+  renderCategoryNotice(cfg);
+
+  // Save & Auto-Delete section
+  $("autoSaveEnabled").checked = cfg.save.auto_save_enabled;
+  if (document.activeElement !== $("saveFolder")) $("saveFolder").value = cfg.save.save_folder;
+  $("autoSaveOptions").classList.toggle("hidden", !cfg.save.auto_save_enabled);
+  $("minDurationEnabled").checked = cfg.save.min_duration_enabled;
+  $("minDurationRow").classList.toggle("hidden", !cfg.save.min_duration_enabled);
+  if (document.activeElement !== $("minDurationMinutes")) {
+    $("minDurationMinutes").value = cfg.save.min_duration_minutes;
+  }
+
+  renderRetentionSection(cfg, snapshot.prune_cooldown_in_secs);
+
+  // System
+  $("launchOnStartup").checked = cfg.behavior.launch_on_startup;
+  $("showTrayIcon").checked = cfg.behavior.show_tray_icon;
+  $("trayHint").textContent = cfg.behavior.show_tray_icon
+    ? "Keep a quiet icon in the system tray"
+    : "Hidden — re-launch Wallper anytime to open settings";
+}
+
+function isSourceEnabled(cfg, id) {
+  switch (id) {
+    case "unsplash": return cfg.sources.unsplash_enabled;
+    case "wallhaven": return cfg.sources.wallhaven_enabled;
+    case "wikimedia": return cfg.sources.wikimedia_enabled;
+    case "picsum": return cfg.sources.picsum_enabled;
+    case "bing": return cfg.sources.bing_enabled;
+    case "local": return cfg.sources.local_enabled;
+    default: return false;
+  }
+}
+
+function setSourceEnabled(cfg, id, val) {
+  switch (id) {
+    case "unsplash": cfg.sources.unsplash_enabled = val; break;
+    case "wallhaven": cfg.sources.wallhaven_enabled = val; break;
+    case "wikimedia": cfg.sources.wikimedia_enabled = val; break;
+    case "picsum": cfg.sources.picsum_enabled = val; break;
+    case "bing": cfg.sources.bing_enabled = val; break;
+    case "local": cfg.sources.local_enabled = val; break;
+  }
+}
+
+function countEnabledSources(cfg) {
+  return sourcesCatalog.filter((s) => isSourceEnabled(cfg, s.id)).length;
+}
+
+function renderCategoryNotice(cfg) {
+  const notice = $("categoryNotice");
+  const activeReady = sourcesCatalog.filter((s) => {
+    if (!isSourceEnabled(cfg, s.id)) return false;
+    if (s.requires_api_key && !(cfg.sources.unsplash_api_key || "").trim()) return false;
+    if (s.id === "local" && !(cfg.sources.local_folder || "").trim()) return false;
+    return true;
+  });
+
+  const tagAware = activeReady.filter((s) => s.supports_categories);
+  const tagIgnoring = activeReady.filter((s) => !s.supports_categories);
+
+  if (tagIgnoring.length === 0) {
+    notice.classList.add("hidden");
+    return;
+  }
+
+  const ignoreNames = tagIgnoring.map((s) => s.name).join(" & ");
+  if (tagAware.length === 0) {
+    notice.textContent = `Heads up: ${ignoreNames} ignore categories and tags. Enable Unsplash, Wallhaven, or Wikimedia Commons to filter by your tags.`;
+  } else {
+    const awareNames = tagAware.map((s) => s.name).join(", ");
+    notice.textContent = `Categories & tags apply to ${awareNames}. ${ignoreNames} ignore tags and return curated random photography.`;
+  }
+  notice.classList.remove("hidden");
+}
+
+function renderSources(cfg) {
+  const container = $("sourcesList");
+  const activeId = document.activeElement ? document.activeElement.id : null;
+  const preserveInput = activeId === "unsplashApiKey" || activeId === "localFolderInput";
+  const savedSelectionStart = preserveInput ? document.activeElement.selectionStart : null;
+  const savedSelectionEnd = preserveInput ? document.activeElement.selectionEnd : null;
+
+  container.innerHTML = "";
+  const hasKey = Boolean((cfg.sources.unsplash_api_key || "").trim());
+  const hasLocalFolder = Boolean((cfg.sources.local_folder || "").trim());
+
+  sourcesCatalog.forEach((src, idx) => {
+    if (idx > 0) {
+      const div = document.createElement("div");
+      div.className = "divider";
+      container.appendChild(div);
+    }
+
+    const enabled = isSourceEnabled(cfg, src.id);
+    const wrap = document.createElement("div");
+    wrap.className = "source-item";
+
+    let pills = "";
+    if (src.supports_categories) {
+      pills += `<span class="pill pill-muted">Tags ✓</span>`;
+    } else {
+      pills += `<span class="pill pill-warn">Ignores tags</span>`;
+    }
+    if (src.requires_api_key && enabled) {
+      pills += hasKey
+        ? `<span class="pill pill-ok">API key set</span>`
+        : `<span class="pill pill-warn">API key needed</span>`;
+    }
+    if (src.id === "local" && enabled) {
+      pills += hasLocalFolder
+        ? `<span class="pill pill-ok">Read-only</span>`
+        : `<span class="pill pill-warn">Folder needed</span>`;
+    }
+
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `
+      <div class="row-col">
+        <span class="label">${escapeHtml(src.name)}${pills}</span>
+        <span class="hint">${escapeHtml(src.description)}</span>
+      </div>
+      <label class="switch">
+        <input type="checkbox" data-source-id="${src.id}" ${enabled ? "checked" : ""} />
+        <span class="slider"></span>
+      </label>
+    `;
+
+    const checkbox = row.querySelector("input");
+    checkbox.onchange = (e) => {
+      if (!e.target.checked && countEnabledSources(snapshot.config) <= 1) {
+        e.target.checked = true;
+        showToast("Keep at least one source enabled");
+        return;
+      }
+      setSourceEnabled(snapshot.config, src.id, e.target.checked);
+      render();
+      scheduleSave(true);
+    };
+
+    wrap.appendChild(row);
+
+    // Inline Unsplash API key input when Unsplash is enabled
+    if (src.id === "unsplash" && enabled) {
+      const keyBox = document.createElement("div");
+      keyBox.className = "nested";
+      keyBox.innerHTML = `
+        <div class="row">
+          <span class="hint">Unsplash Access Key (Client-ID)</span>
+          <button type="button" class="link-btn" id="getUnsplashKeyBtn">Get free key ↗</button>
+        </div>
+        <input id="unsplashApiKey" type="password" placeholder="Paste your Unsplash Access Key..." style="width:100%; user-select:text;" />
+      `;
+      const input = keyBox.querySelector("#unsplashApiKey");
+      input.value = cfg.sources.unsplash_api_key || "";
+      input.oninput = (e) => {
+        snapshot.config.sources.unsplash_api_key = e.target.value;
+        scheduleSave(false);
+      };
+      keyBox.querySelector("#getUnsplashKeyBtn").onclick = () => {
+        api("/api/open-url", { url: "https://unsplash.com/developers" });
+      };
+      wrap.appendChild(keyBox);
+    }
+
+    // Inline Local Folder picker when Local Folder is enabled
+    if (src.id === "local" && enabled) {
+      const folderBox = document.createElement("div");
+      folderBox.className = "nested";
+      folderBox.innerHTML = `
+        <span class="hint">Folder to pick random images from (never modified or deleted)</span>
+        <div class="input-row">
+          <input id="localFolderInput" type="text" placeholder="Choose a local image folder..." />
+          <button type="button" class="btn btn-sm" id="browseLocalFolderBtn">Browse…</button>
+        </div>
+      `;
+      const input = folderBox.querySelector("#localFolderInput");
+      input.value = cfg.sources.local_folder || "";
+      input.oninput = (e) => {
+        snapshot.config.sources.local_folder = e.target.value;
+        scheduleSave(false);
+      };
+      folderBox.querySelector("#browseLocalFolderBtn").onclick = async () => {
+        const res = await api("/api/pick-folder", { path: snapshot.config.sources.local_folder });
+        if (res.status === "ok" && res.folder) {
+          snapshot.config.sources.local_folder = res.folder;
+          render();
+          scheduleSave(true);
+          showToast("Local folder updated");
+        }
+      };
+      wrap.appendChild(folderBox);
+    }
+
+    container.appendChild(wrap);
+  });
+
+  if (preserveInput && activeId) {
+    const restored = $(activeId);
+    if (restored) {
+      restored.focus();
+      if (savedSelectionStart != null && savedSelectionEnd != null) {
+        restored.setSelectionRange(savedSelectionStart, savedSelectionEnd);
+      }
+    }
+  }
+}
+
+function syncRetentionDraftFromSnapshot() {
+  if (!snapshot) return;
+  const s = snapshot.config.save;
+  retentionDraft = {
+    auto_delete_enabled: s.auto_delete_enabled,
+    auto_delete_after_days_enabled: s.auto_delete_after_days_enabled,
+    auto_delete_after_days: s.auto_delete_after_days,
+    auto_delete_max_files_enabled: s.auto_delete_max_files_enabled,
+    auto_delete_max_files: s.auto_delete_max_files,
+  };
+  retentionDirty = false;
+}
+
+function checkRetentionDirty() {
+  if (!snapshot || !retentionDraft) return false;
+  const s = snapshot.config.save;
+  retentionDirty =
+    retentionDraft.auto_delete_enabled !== s.auto_delete_enabled ||
+    retentionDraft.auto_delete_after_days_enabled !== s.auto_delete_after_days_enabled ||
+    retentionDraft.auto_delete_after_days !== s.auto_delete_after_days ||
+    retentionDraft.auto_delete_max_files_enabled !== s.auto_delete_max_files_enabled ||
+    retentionDraft.auto_delete_max_files !== s.auto_delete_max_files;
+  return retentionDirty;
+}
+
+function renderRetentionSection(cfg, cooldownSecs) {
+  if (!retentionDraft) syncRetentionDraftFromSnapshot();
+  const d = retentionDraft;
+
+  $("autoDeleteEnabled").checked = d.auto_delete_enabled;
+  $("autoDeleteOptions").classList.toggle("hidden", !d.auto_delete_enabled);
+  $("autoDeleteAfterDaysEnabled").checked = d.auto_delete_after_days_enabled;
+  $("autoDeleteDaysRow").classList.toggle("hidden", !d.auto_delete_after_days_enabled);
+  if (document.activeElement !== $("autoDeleteAfterDays")) {
+    $("autoDeleteAfterDays").value = d.auto_delete_after_days;
+  }
+  $("autoDeleteMaxFilesEnabled").checked = d.auto_delete_max_files_enabled;
+  $("autoDeleteMaxFilesRow").classList.toggle("hidden", !d.auto_delete_max_files_enabled);
+  if (document.activeElement !== $("autoDeleteMaxFiles")) {
+    $("autoDeleteMaxFiles").value = d.auto_delete_max_files;
+  }
+
+  const norm = (p) => (p || "").trim().replace(/[\\/]+$/, "").toLowerCase();
+  const localNorm = norm(cfg.sources.local_folder);
+  const saveNorm = norm(cfg.save.save_folder);
+  const overlapsLocal = Boolean(
+    localNorm && saveNorm && (saveNorm === localNorm || saveNorm.startsWith(localNorm + "\\") || saveNorm.startsWith(localNorm + "/"))
+  );
+  $("overlapWarning").classList.toggle("hidden", !overlapsLocal);
+
+  // Dry-run preview text (read-only, never deletes while typing)
+  const noteEl = $("prunePreviewNote");
+  if (d.auto_delete_enabled && lastPrunePreview && !lastPrunePreview.blocked_by_local_overlap) {
+    const { total_files, would_delete } = lastPrunePreview;
+    if (would_delete > 0) {
+      noteEl.style.color = "#d97706";
+      noteEl.textContent = `Save folder has ${total_files} image(s) · ${would_delete} oldest would be deleted (after 30s safety cooldown).`;
+    } else {
+      noteEl.style.color = "";
+      noteEl.textContent = `Save folder currently has ${total_files} image(s) · 0 would be deleted.`;
+    }
+  } else {
+    noteEl.textContent = "";
+  }
+
+  // Cooldown status notice when daemon is in its 30s grace window
+  const cdEl = $("cooldownNotice");
+  if (cooldownSecs != null && cooldownSecs > 0 && cfg.save.auto_delete_enabled) {
+    cdEl.textContent = `Safety cooldown active: cleanup runs in ${cooldownSecs}s — turn off or edit & apply to cancel.`;
+    cdEl.classList.remove("hidden");
+  } else {
+    cdEl.classList.add("hidden");
+  }
+
+  checkRetentionDirty();
+  $("retentionActions").classList.toggle("hidden", !retentionDirty);
+  const applyBtn = $("applyRetentionBtn");
+  if (retentionDirty && d.auto_delete_enabled && lastPrunePreview && lastPrunePreview.would_delete > 0) {
+    applyBtn.textContent = `Apply (removes ${lastPrunePreview.would_delete})`;
+  } else {
+    applyBtn.textContent = "Apply";
+  }
+}
+
+function refreshPrunePreview() {
+  if (!snapshot || !retentionDraft) return;
+  clearTimeout(prunePreviewTimer);
+  prunePreviewTimer = setTimeout(async () => {
+    if (!snapshot || !retentionDraft) return;
+    const draftSave = {
+      ...snapshot.config.save,
+      ...retentionDraft,
+    };
+    const res = await api("/api/preview-prune", draftSave);
+    if (res.status === "ok" && res.preview) {
+      lastPrunePreview = res.preview;
+      renderRetentionSection(snapshot.config, snapshot.prune_cooldown_in_secs);
+    }
+  }, 150);
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function scheduleSave(immediate = false) {
+  if (!snapshot) return;
+  clearTimeout(saveTimer);
+  const run = async () => {
+    const res = await api("/api/config", snapshot.config);
+    if (res.status === "ok" && res.snapshot) {
+      snapshot = res.snapshot;
+      render();
+    } else if (res.message) {
+      showToast(res.message);
+    }
+  };
+  if (immediate) run();
+  else saveTimer = setTimeout(run, 350);
+}
+
+function toggleCategory(slug) {
+  const list = snapshot.config.sources.categories;
+  const idx = list.indexOf(slug);
+  if (idx >= 0) {
+    if (list.length + snapshot.config.sources.custom_tags.length <= 1) {
+      showToast("Keep at least one category selected");
+      return;
+    }
+    list.splice(idx, 1);
+  } else {
+    list.push(slug);
+  }
+  render();
+  scheduleSave(true);
+}
+
+function removeCustomTag(tag) {
+  const tags = snapshot.config.sources.custom_tags;
+  if (snapshot.config.sources.categories.length + tags.length <= 1) {
+    showToast("Keep at least one category selected");
+    return;
+  }
+  snapshot.config.sources.custom_tags = tags.filter((t) => t !== tag);
+  render();
+  scheduleSave(true);
+}
+
+function addCustomTag() {
+  const input = $("customTagInput");
+  const val = input.value.trim();
+  if (!val) return;
+  if (!snapshot.config.sources.custom_tags.includes(val)) {
+    snapshot.config.sources.custom_tags.push(val);
+    input.value = "";
+    render();
+    scheduleSave(true);
+  }
+}
+
+// Event bindings
+document.querySelectorAll(".preview-tab").forEach((b) => {
+  b.onclick = () => { previewView = b.dataset.view; render(); };
+});
+
+$("creditLink").onclick = (e) => {
+  e.preventDefault();
+  const url = e.currentTarget.dataset.url;
+  if (url) api("/api/open-url", { url });
+};
+
+$("nextBtn").onclick = async () => {
+  const btn = $("nextBtn");
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner"></span> Fetching…`;
+  try {
+    const res = await api("/api/next", {});
+    if (res.status === "ok" && res.snapshot) {
+      snapshot = res.snapshot;
+      render();
+      showToast("Wallpaper updated");
+    } else {
+      showError(res.message || "Failed to fetch wallpaper");
+      await loadSnapshot();
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Next Wallpaper";
+  }
+};
+
+$("saveNowBtn").onclick = async () => {
+  const res = await api("/api/save-now", {});
+  if (res.status === "ok" && res.snapshot) {
+    snapshot = res.snapshot;
+    render();
+    showToast(res.message || "Saved to folder");
+  } else {
+    showToast(res.message || "Could not save wallpaper");
+  }
+};
+
+$("pauseBtn").onclick = async () => {
+  const res = await api("/api/toggle-pause", {});
+  if (res.status === "ok" && res.snapshot) {
+    snapshot = res.snapshot;
+    render();
+    showToast(res.message || "Updated");
+  }
+};
+
+$("addTagBtn").onclick = addCustomTag;
+$("customTagInput").onkeydown = (e) => { if (e.key === "Enter") addCustomTag(); };
+
+document.querySelectorAll("#scheduleModeGroup .seg-btn").forEach((b) => {
+  b.onclick = () => {
+    snapshot.config.schedule.mode = b.dataset.mode;
+    render();
+    scheduleSave(true);
+  };
+});
+
+$("schedMinutes").onchange = (e) => {
+  const v = parseInt(e.target.value, 10);
+  if (v >= 1) { snapshot.config.schedule.minutes = v; scheduleSave(true); }
+};
+$("schedHours").onchange = (e) => {
+  const v = parseInt(e.target.value, 10);
+  if (v >= 1) { snapshot.config.schedule.hours = v; scheduleSave(true); }
+};
+$("schedDailyTime").onchange = (e) => {
+  const [h, m] = e.target.value.split(":").map((n) => parseInt(n, 10));
+  if (!isNaN(h) && !isNaN(m)) {
+    snapshot.config.schedule.daily_hour = h;
+    snapshot.config.schedule.daily_minute = m;
+    scheduleSave(true);
+  }
+};
+$("changeOnStartup").onchange = (e) => {
+  snapshot.config.schedule.change_on_startup = e.target.checked;
+  scheduleSave(true);
+};
+
+$("targetMode").onchange = (e) => {
+  snapshot.config.target = e.target.value;
+  render();
+  scheduleSave(true);
+};
+
+// Auto-save controls
+$("autoSaveEnabled").onchange = (e) => {
+  snapshot.config.save.auto_save_enabled = e.target.checked;
+  render();
+  scheduleSave(true);
+};
+$("saveFolder").oninput = (e) => {
+  snapshot.config.save.save_folder = e.target.value;
+  scheduleSave(false);
+};
+$("browseFolderBtn").onclick = async () => {
+  const res = await api("/api/pick-folder", { path: snapshot.config.save.save_folder });
+  if (res.status === "ok" && res.folder) {
+    snapshot.config.save.save_folder = res.folder;
+    render();
+    scheduleSave(true);
+    showToast("Save folder updated");
+  }
+};
+$("openFolderBtn").onclick = () => {
+  api("/api/open-folder", { path: snapshot.config.save.save_folder });
+};
+$("minDurationEnabled").onchange = (e) => {
+  snapshot.config.save.min_duration_enabled = e.target.checked;
+  render();
+  scheduleSave(true);
+};
+$("minDurationMinutes").onchange = (e) => {
+  const v = parseInt(e.target.value, 10);
+  if (v >= 1) { snapshot.config.save.min_duration_minutes = v; scheduleSave(true); }
+};
+
+// Auto-delete controls (staged in retentionDraft — NEVER auto-applied while typing!)
+$("autoDeleteEnabled").onchange = (e) => {
+  retentionDraft.auto_delete_enabled = e.target.checked;
+  renderRetentionSection(snapshot.config, snapshot.prune_cooldown_in_secs);
+  refreshPrunePreview();
+};
+$("autoDeleteAfterDaysEnabled").onchange = (e) => {
+  retentionDraft.auto_delete_after_days_enabled = e.target.checked;
+  renderRetentionSection(snapshot.config, snapshot.prune_cooldown_in_secs);
+  refreshPrunePreview();
+};
+$("autoDeleteAfterDays").oninput = (e) => {
+  const v = parseInt(e.target.value, 10);
+  if (!isNaN(v) && v >= 1) {
+    retentionDraft.auto_delete_after_days = v;
+    renderRetentionSection(snapshot.config, snapshot.prune_cooldown_in_secs);
+    refreshPrunePreview();
+  }
+};
+$("autoDeleteMaxFilesEnabled").onchange = (e) => {
+  retentionDraft.auto_delete_max_files_enabled = e.target.checked;
+  renderRetentionSection(snapshot.config, snapshot.prune_cooldown_in_secs);
+  refreshPrunePreview();
+};
+$("autoDeleteMaxFiles").oninput = (e) => {
+  const v = parseInt(e.target.value, 10);
+  if (!isNaN(v) && v >= 1) {
+    retentionDraft.auto_delete_max_files = v;
+    renderRetentionSection(snapshot.config, snapshot.prune_cooldown_in_secs);
+    refreshPrunePreview();
+  }
+};
+$("resetRetentionBtn").onclick = () => {
+  syncRetentionDraftFromSnapshot();
+  renderRetentionSection(snapshot.config, snapshot.prune_cooldown_in_secs);
+  refreshPrunePreview();
+  showToast("Cleanup changes cancelled");
+};
+$("applyRetentionBtn").onclick = async () => {
+  if (!snapshot || !retentionDraft) return;
+  if (retentionDraft.auto_delete_enabled) {
+    if (retentionDraft.auto_delete_after_days_enabled) {
+      const daysVal = parseInt($("autoDeleteAfterDays").value, 10);
+      if (isNaN(daysVal) || daysVal < 1) {
+        showToast("Enter a valid number of days (at least 1)");
+        return;
+      }
+      retentionDraft.auto_delete_after_days = daysVal;
+    }
+    if (retentionDraft.auto_delete_max_files_enabled) {
+      const maxVal = parseInt($("autoDeleteMaxFiles").value, 10);
+      if (isNaN(maxVal) || maxVal < 1) {
+        showToast("Enter a valid maximum file count (at least 1)");
+        return;
+      }
+      retentionDraft.auto_delete_max_files = maxVal;
+    }
+  }
+  Object.assign(snapshot.config.save, retentionDraft);
+  retentionDirty = false;
+  const res = await api("/api/config", snapshot.config);
+  if (res.status === "ok" && res.snapshot) {
+    snapshot = res.snapshot;
+    syncRetentionDraftFromSnapshot();
+    render();
+    refreshPrunePreview();
+    showToast(
+      snapshot.config.save.auto_delete_enabled
+        ? "Cleanup rules saved (30s safety cooldown)"
+        : "Auto-delete disabled"
+    );
+  }
+};
+
+// System controls
+$("launchOnStartup").onchange = (e) => {
+  snapshot.config.behavior.launch_on_startup = e.target.checked;
+  scheduleSave(true);
+};
+$("showTrayIcon").onchange = (e) => {
+  snapshot.config.behavior.show_tray_icon = e.target.checked;
+  render();
+  scheduleSave(true);
+  showToast(e.target.checked ? "Tray icon shown" : "Tray icon hidden");
+};
+$("quitBtn").onclick = () => { api("/api/quit", {}); };
+
+// Refresh status periodically while settings window is open (faster while cooldown is ticking)
+loadSnapshot();
+setInterval(() => {
+  if (document.visibilityState === "visible") loadSnapshot();
+}, 3000);
+</script>
+</body>
+</html>
